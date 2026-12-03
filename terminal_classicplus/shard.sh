@@ -11,12 +11,14 @@ SERVDASH=$ROOT/code/tool/servdash_cli/target/release/servdash_cli
 export PATH="$ROOT/build_server/bin:$PATH"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 SHARDS="unifier mainland"
+SELF=$(readlink -f "$0")
 cd "$SL"
 
 [ -x "$SERVDASH" ] || { echo "servdash_cli is not built: cd $ROOT/code/tool/servdash_cli && cargo build --release" >&2; exit 1; }
 [ -d "$XDG_RUNTIME_DIR" ] || { echo "$XDG_RUNTIME_DIR is missing: sudo loginctl enable-linger $(id -un)" >&2; exit 1; }
 
-running() { "$SERVDASH" --list 2>/dev/null | grep -q "start_$1.ini"; }
+# (the whole list first: grep -q in a pipe would cut it short, and with pipefail that reads as "not running")
+running() { local list; list=$("$SERVDASH" --list 2>/dev/null || true); grep -q "/start_$1.ini\$" <<< "$list"; }
 
 # waits until every process of the dashboard is Ready (--status: title line, then "<name> <state> <title>")
 wait_ready() {
@@ -40,11 +42,11 @@ case "${1:-status}" in
 			"$SERVDASH" -d "start_$shard.ini"
 			wait_ready "$shard"
 		done
-		"$0" status
+		"$SELF" status
 		;;
 	stop)
 		for shard in mainland unifier; do
-			running "$shard" && { echo "$shard: stopping"; "$SERVDASH" --shutdown "start_$shard.ini"; }
+			if running "$shard"; then echo "$shard: stopping"; "$SERVDASH" --shutdown "start_$shard.ini"; fi
 		done
 		;;
 	status)
