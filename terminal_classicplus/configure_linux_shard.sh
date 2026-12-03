@@ -47,10 +47,14 @@ Paths += {
 	"$ROOT/code/ryzom/server/data_shard",
 	"$ROOT/code/ryzom/common/data_leveldesign/leveldesign/world_editor_files",
 EOF
-for d in data_common data_language data_leveldesign data_www cfg data_fyros data_tryker data_zorai data_matis \
-         data_roots data_newbieland data_kitiniere data_corrupted_moor data_indoors data_pacs_prim; do
+# every data folder of the shard data, as the Windows shard has them all. There the raw leveldesign checkout also
+# gives primitives.cfg, file_index.cfg and the primitives; here data_game_share and data_*_primitives do.
+for d in data_common data_language data_leveldesign data_game_share data_www data_fyros data_tryker data_zorai \
+         data_matis data_roots data_newbieland data_kitiniere data_corrupted_moor data_indoors data_pacs_prim; do
   [ -d "$SHARD/$d" ] || { echo "missing $SHARD/$d" >&2; exit 1; }
-  printf '\t"%s",\n' "$SHARD/$d" >> local.cfg
+done
+for p in cfg $(cd "$SHARD" && ls -d data_* | sort); do
+  printf '\t"%s",\n' "$SHARD/$p" >> local.cfg
 done
 cat >> local.cfg <<EOF
 };
