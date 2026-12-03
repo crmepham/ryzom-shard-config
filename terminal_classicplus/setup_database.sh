@@ -43,11 +43,17 @@ echo "== users and grants"
 } | sudo mariadb
 
 echo "== databases and tables (web installer)"
-cd "$WEB"
-if [ -f config.php ]; then
+if [ -f /srv/ryzomweb/public_php/config.php ]; then
+	# deployed by web/deploy_web.sh: upgrade the deployed copy, which holds the installation state
+	echo "web already installed and deployed, upgrading"
+	cd /srv/ryzomweb/public_php
+	sudo php setup/setup_cli.php upgrade   # it writes the db_version files, which root owns there
+elif [ -f "$WEB/config.php" ]; then
 	echo "web already installed, upgrading"
+	cd "$WEB"
 	php setup/setup_cli.php upgrade
 else
+	cd "$WEB"
 	php setup/setup_cli.php install \
 		--sql-host=localhost --sql-port=3306 --sql-user=ryzomweb --sql-pass="$WEB_PW" \
 		--nel-db=nel --tool-db=nel_tool --domain-name=prod --domain-db=ring_prod \
