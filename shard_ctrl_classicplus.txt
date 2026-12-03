@@ -1,0 +1,103 @@
+//-----------------------------------------------------------------------------
+// Classic+ Domain: the live server on one machine (ryzom.mepham.uk)
+//-----------------------------------------------------------------------------
+// A production domain (prod, identifier 60) with a unifier and a single mainland, every service on the
+// same host. Generate it on that host with terminal_classicplus (depDevCfg <server park file> prod).
+
+// the domain ----------------------
+
+define domain_prod
+	domain prod
+	use shard_prod_unifier
+	use shard_prod_mainland
+
+	// domain ports
+	cfg ASWebPort = "46699";
+	cfg ASPort = "46698";
+	cfg AESPort = "46697";
+	cfg SUGlobalPort = 46695;
+	cfg RSMPort = "46694";
+	cfg LSPort = "46693";
+	cfg MFSFwdPort = "46692";
+
+	cfg SUPort = 43505;
+	cfg L3BSPort = "43950";
+	cfg L3SlaveBSPort = "43951";
+	cfg L3MasterLGSPort = 43992;
+	cfg L3SlaveLGSPort = 43993;
+	cfg LGSBSPort = 43994;
+	cfg L3LGSBSPort = 43995;
+
+	// domain hosts
+	cfg AESHost="localhost";
+	cfg SUHost = "localhost";
+	cfg MFSHost = "localhost";
+	cfg BSHost = "localhost:43990";
+	cfg PDBSHost= "localhost:43991";
+	cfg MasterLGSHost = "localhost";
+	cfg SlaveLGSHost = "localhost";
+	cfg LGSBSHost = "localhost";
+	cfg DBHost = "localhost";
+
+	// one machine: every service port binds to localhost,
+	// only the client ports of the FES (UDP and QUIC) and the web server are reachable from the network
+	cfg BindAddress = "127.0.0.1";
+	cfg DBPort = "3306";
+	cfgAfter WebSrvHost = "http://localhost:9042";
+
+	// initial config files
+	cfgFile ../cfg/00_base.cfg
+	cfgFile ../cfg/01_domain_prod.cfg
+
+	// shard names and ids
+	cfgAfter Mainlands = {
+	cfgAfter 	"601", "Classic+", "", "en",
+	cfgAfter };
+	cfgAfter HomeMainlandNames = {
+	cfgAfter 	"601", "Classic+", "classicplus",
+	cfgAfter };
+	cfgAfter RRDVarPath = "../rrd_graphs";
+
+	cfgAfter RingRPEnabled = 0;
+	cfgAfter DomainName = "prod";
+	cfgAfter EnableStlAllocatorChecker = 0;
+
+	// hook for local overrides (per machine)
+	cfgAfter #optional "../local.cfg"
+
+
+// shard unifier -------------------
+
+define shard_prod_unifier
+	shard unifier
+	cfg ShardId = 600;
+	data data_www
+	use ras
+	use exe_set_std_unifier
+	use bms_master
+	use exe_set_std_lgs_master
+	use exe_set_std_lgs_slave
+	use backup_lgs
+	host NL_HOSTNAME
+
+
+// shard mainland ---------------------
+
+define shard_prod_mainland
+	shard mainland
+	use shard_exe_set_prod_mainland
+	cfg ShardId = 601;
+	cfg BasePort = 36100;
+	cfg FSBasePort = 47610;
+	cfg SaveFilesDirectory="prod_mainland/";
+	cfg StringManagerCacheDirectory = "../data_shard_mainland";
+	cfg LogChatDirectory = "../data_shard_mainland";
+	cfgAfter NSPort = 45601;
+	cfgAfter NSHost = "localhost:45601";
+	cfgFile ../cfg/02_shard_type_std_mainland.cfg
+
+define shard_exe_set_prod_mainland
+	use exe_set_all_mainland
+	use mos
+	host NL_HOSTNAME
+	cfg FSListenHost = "ryzom.mepham.uk"; // FES
