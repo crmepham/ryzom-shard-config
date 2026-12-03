@@ -1,0 +1,20 @@
+# systemd user service of the ryzom user: starts the Classic+ shard at boot and stops it at shutdown.
+# The user lingers (loginctl enable-linger ryzom), so its systemd starts without a login.
+# Install: install -D -m 644 classicplus-shard.service ~/.config/systemd/user/classicplus-shard.service
+#          systemctl --user daemon-reload && systemctl --user enable classicplus-shard
+[Unit]
+Description=Classic+ shard (servdash_cli dashboards of pipeline/shard_live)
+After=default.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/home/ryzom/ryzomcore/patchman/terminal_classicplus/shard.sh start
+ExecStop=/home/ryzom/ryzomcore/patchman/terminal_classicplus/shard.sh stop
+TimeoutStartSec=15min
+TimeoutStopSec=5min
+# the dashboards and the services stay in this unit after the start script exits; stopping it stops them
+KillMode=mixed
+
+[Install]
+WantedBy=default.target
