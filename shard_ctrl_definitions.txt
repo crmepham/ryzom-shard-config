@@ -553,8 +553,6 @@ define egs
 	cfgAfter GraphVars += {	"L5CallbackTime", "60000" };
 	cfgAfter GraphVars += {	"MirrorCallbackCount", "60000" };
 	cfgAfter GraphVars += {	"MirrorCallbackTime", "60000" };
-	cfgAfter RingRPXPRequiredPerAction=700;
-	cfgAfter RingRPXPRequiredPerTimeSlice=700;
 
 
 define egs_mainland
@@ -578,8 +576,6 @@ define egs_mainland
 	data data_corrupted_moor
 	data data_indoors
 	//cfg #include "../live/cfg/entities_game_service_mainland.cfg"
-	cfgAfter MaxXPGainPerPlayer = 30.0;
-	cfgAfter DeathXPFactor = 0.1;
 	cfgAfter CachePrims = 1;
 	cfgAfter CorrectInvalidPlayerPositions = 1;
 
