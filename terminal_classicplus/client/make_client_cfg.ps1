@@ -26,6 +26,9 @@ $text = [regex]::Replace($text, '(?m)^DriverSound\s*=' + $eol, 'DriverSound = "O
 # the live sound set (sample banks, music) is a loose folder next to the data folder, seeded by the installer
 $text = $text.Replace('PreDataPath = { "user", "patch", "data", "examples" };', 'PreDataPath = { "user", "patch", "sound_live", "data", "examples" };')
 if ($text -notmatch 'sound_live') { throw "PreDataPath not changed" }
+# the camera zooms out three times as far as on core4 (5 m)
+$text = [regex]::Replace($text, '(?m)^CameraDistMax\s*=' + $eol, 'CameraDistMax		= 15.0;')
+if ($text -notmatch 'CameraDistMax		= 15\.0;') { throw "CameraDistMax not set" }
 if ($text -notmatch '(?m)^PatchWanted\s*=') {
 	$text = [regex]::Replace($text, '(?m)^(StartupVerify\s*=' + $eol + ')', '$1' + $nl + 'PatchWanted = 1; // the login answer carries the patch urls')
 }
