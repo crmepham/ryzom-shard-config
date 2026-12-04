@@ -42,6 +42,33 @@ for d in $WRITABLE logs; do
 	sudo mkdir -p "$p" && sudo chown ryzomweb:ryzomweb "$p" && sudo chmod 750 "$p"
 done
 
+echo "== mail and forum folder, shared with the mail_forum_service"
+# The service (user ryzom) writes the mail and forum of each player under shard_live/www; the webig pages (user
+# ryzomweb) read them and drop mail sent from the web into its incoming folder. /home/ryzom is closed to ryzomweb,
+# so the folder lives in /srv/classicplus-www and shard_live/www links to it (the service's "../www" resolves
+# through the link). Default ACLs give both users read and write on everything created inside, whatever the
+# creator's umask.
+WWW=/srv/classicplus-www
+SHARD_WWW=$ROOT/pipeline/shard_live/www
+command -v setfacl >/dev/null || sudo apt-get install -y -qq acl
+sudo mkdir -p "$WWW"
+if [ -d "$SHARD_WWW" ] && [ ! -L "$SHARD_WWW" ]; then
+	# first run: copy what the service has written, switch to the link, then copy again anything written meanwhile
+	sudo rsync -a "$SHARD_WWW/" "$WWW/"
+	mv "$SHARD_WWW" "$SHARD_WWW.moved"
+	ln -s "$WWW" "$SHARD_WWW"
+	sudo rsync -a "$SHARD_WWW.moved/" "$WWW/"
+	echo "the old folder is kept as $SHARD_WWW.moved: delete it once the mail works"
+fi
+[ -L "$SHARD_WWW" ] || ln -s "$WWW" "$SHARD_WWW"
+sudo mkdir -p "$WWW/incoming"
+sudo chown -R ryzom:ryzomweb "$WWW"
+sudo chmod 2770 "$WWW"
+sudo setfacl -R -m u:ryzom:rwX,u:ryzomweb:rwX,g::rwX,o::- "$WWW"
+sudo setfacl -R -d -m u:ryzom:rwX,u:ryzomweb:rwX,g::rwX,o::- "$WWW"
+sudo sed -i -E "s#^\\\$USERS_DIR = .*#\$USERS_DIR = '$WWW';#" "$DST/public_php/config.php"
+sudo grep -qF "\$USERS_DIR = '$WWW';" "$DST/public_php/config.php" || { echo "config.php: USERS_DIR is not $WWW" >&2; exit 1; }
+
 echo "== php-fpm pool"
 sudo install -m 644 "$HERE/php_pool.conf" /etc/php/$PHP_VERSION/fpm/pool.d/ryzomweb.conf
 sudo php-fpm$PHP_VERSION -t 2>&1 | tail -1

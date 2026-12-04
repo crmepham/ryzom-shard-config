@@ -4,7 +4,8 @@
 # What is in a backup:
 #   db.sql.gz      the databases nel, nel_tool, ring_prod (accounts, shards, Ring) and the web's tables in them
 #   saves.tar.gz   the character, guild and outpost saves of the backup service and the logger service
-#                  (shard_live/save_shard*, incremental_backup, backup_lgs) and the mail and forum (shard_live/www)
+#                  (shard_live/save_shard*, incremental_backup, backup_lgs) and the mail and forum (shard_live/www,
+#                  a link to /srv/classicplus-www)
 #   signups.csv    the sign-ups of the splash site
 # The characters themselves are files in save_shard_bs, not rows in MariaDB: a database dump alone does not keep them.
 #
@@ -14,8 +15,9 @@
 #   backup_shard.sh                 make a backup now
 #   backup_shard.sh --install-cron  add the nightly run (03:30) to this user's crontab (safe to rerun)
 #
-# Restore: stop the shard (shard.sh stop), unpack saves.tar.gz in shard_live, `gunzip -c db.sql.gz | sudo mariadb`,
-# start the shard.
+# Restore: stop the shard (shard.sh stop), unpack saves.tar.gz in shard_live except www (`--exclude=www`), unpack
+# www into /srv (`tar -xzf saves.tar.gz --strip-components=1 -C /srv/classicplus-www www`, then rerun
+# web/deploy_web.sh for its owner and ACLs), `gunzip -c db.sql.gz | sudo mariadb`, start the shard.
 set -euo pipefail
 ROOT=/home/ryzom/ryzomcore
 SL=$ROOT/pipeline/shard_live
@@ -49,7 +51,8 @@ dirs=()
 for d in save_shard save_shard_bs save_shard_lgs incremental_backup backup_lgs www; do
 	[ -e "$SL/$d" ] && dirs+=("$d")
 done
-tar -C "$SL" -czf "$tmp/saves.tar.gz" "${dirs[@]}"
+# --dereference: www is a link to /srv/classicplus-www (web/deploy_web.sh); keep its contents, not the link
+tar -C "$SL" --dereference -czf "$tmp/saves.tar.gz" "${dirs[@]}"
 
 if sudo test -f /var/lib/classicplus/signups.csv; then
 	sudo cat /var/lib/classicplus/signups.csv > "$tmp/signups.csv"
