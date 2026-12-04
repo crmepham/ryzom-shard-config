@@ -67,9 +67,13 @@ Step "OpenSSL msquic.dll (redist) over the Schannel build" {
 	# works on Windows 10. The lib step copies the externals one into the exedll_win64_lib package; replace it everywhere.
 	$msquic = Join-Path $here "redist\msquic.dll"
 	foreach ($dir in @("pipeline\export\common\exedll_win64\lib_exe_dll", "pipeline\install\exedll_win64_lib")) {
-		Copy-Item $msquic (Join-Path (Join-Path $Root $dir) "msquic.dll") -Force
-		# the redist file is older than the pipeline tags: without a fresh mtime d1 would not repack the category
-		(Get-Item (Join-Path (Join-Path $Root $dir) "msquic.dll")).LastWriteTime = Get-Date
+		$dst = Join-Path (Join-Path $Root $dir) "msquic.dll"
+		# only when it differs: touching it forces d1/d2 to repack and recopy (and d2 fails while a client runs from client_install)
+		if ((Get-FileHash $msquic).Hash -ne (Get-FileHash $dst -ErrorAction SilentlyContinue).Hash) {
+			Copy-Item $msquic $dst -Force
+			# the redist file is older than the pipeline tags: without a fresh mtime d1 would not repack the category
+			(Get-Item $dst).LastWriteTime = Get-Date
+		}
 	}
 }
 
