@@ -1,0 +1,88 @@
+# Classic+ client patch: rebuild client (and optionally data), generate the next patch version with the real
+# pipeline, refresh the client install tree and the installer packages, and print what is left to do by hand
+# (upload and domain patch_version are NOT done here). See README.md.
+#
+#   powershell -ExecutionPolicy Bypass -File make_patch.ps1 [-SkipClient] [-RebuildData] [-SkipPack]
+param(
+	[string]$Root = "E:\ryzomcore_next",
+	[switch]$SkipClient,   # do not rebuild ryzom_client_r.exe and friends
+	[switch]$RebuildData,  # run the whole gamedata export/build/install first (slow; needed when graphics/sound/leveldesign changed)
+	[switch]$SkipPack,     # do not refresh the installer .7z packages
+	[string]$CfgNote = ""  # marker comment appended to client_default.cfg, to force/verify a patch (e.g. "Classic+ patch 2 test")
+)
+$ErrorActionPreference = "Stop"
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$gd = Join-Path $here "run_gamedata.bat"
+$patch = Join-Path $Root "pipeline\client_patch"
+
+function Step($name, [scriptblock]$body) {
+	Write-Host ""; Write-Host "=== $name ===" -ForegroundColor Cyan
+	& $body
+}
+function Gd([string[]]$gdArgs) {
+	& cmd /c $gd @gdArgs
+	if ($LASTEXITCODE -ne 0) { throw "run_gamedata $gdArgs failed ($LASTEXITCODE)" }
+}
+
+function LatestVersion {
+	$v = Get-ChildItem "$patch\patch" -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\d{5}$' } | Sort-Object Name | Select-Object -Last 1
+	if ($v) { [int]$v.Name } else { 0 }
+}
+$before = LatestVersion
+
+if (-not $SkipClient) {
+	Step "client build (FINAL_VERSION win64)" {
+		if (-not (Test-Path (Join-Path $Root "build_win32\client\win64\CMakeCache.txt"))) {
+			& cmd /c (Join-Path $Root "build_win32\client_classicplus_configure.bat")
+			if ($LASTEXITCODE -ne 0) { throw "configure failed" }
+		}
+		& cmd /c (Join-Path $Root "build_win32\client_classicplus_build.bat")
+		if ($LASTEXITCODE -ne 0) { throw "client build failed" }
+	}
+}
+
+Step "Classic+ client_default.cfg" {
+	& (Join-Path $here "make_client_cfg.ps1") -Root $Root -Note $CfgNote
+	$dirs = Get-Content (Join-Path $Root ".nel\workspace\common\exedll_win64\directories.py") -Raw
+	if ($dirs -notmatch 'pipeline/cfg_override') {
+		throw "exedll_win64 directories.py does not list pipeline/cfg_override first in ExeDllCfgDirectories (see README.md, 'one-time setup')"
+	}
+}
+
+if ($RebuildData) {
+	Step "gamedata export/build/install (all projects)" {
+		Gd @("1_export.py"); Gd @("2_build.py"); Gd @("3_install.py")
+	}
+}
+
+Step "exedll_win64 (exe, dlls, cfg) into pipeline\install" {
+	Gd @("1_export.py", "-ipj", "common/exedll_win64")
+	Gd @("2_build.py", "-ipj", "common/exedll_win64")
+	Gd @("3_install.py", "-ipj", "common/exedll_win64")
+}
+
+Step "d1_client_patch.py (bnp + patch_gen, new version only if something changed)" {
+	Gd @("d1_client_patch.py")
+}
+Step "d2_client_install.py (client_install\win64)" {
+	Gd @("d2_client_install.py")
+}
+
+if (-not $SkipPack) {
+	Step "installer packages" {
+		& (Join-Path $here "pack_installer_packages.ps1") -Root $Root
+	}
+}
+
+$after = LatestVersion
+Write-Host ""
+Write-Host "=== done ===" -ForegroundColor Green
+if ($after -eq $before) {
+	Write-Host "patch_gen created no new version (still $after): nothing changed since the last run."
+} else {
+	Write-Host ("new patch version: {0} (was {1})" -f $after, $before)
+}
+Write-Host "Next steps (by hand, on the VPS side):"
+Write-Host "  1. upload $patch\patch (the served dir: NNNNN\ dirs with ryzom_NNNNN.idx, .lzma, .patch) to https://ryzom.mepham.uk/patch/  (keep bnp, ref, ryzom.xml, ryzom.hist here, the next version needs them)"
+Write-Host "  2. set nel.domain.patch_version of domain 'prod' (id 60) to $after, so the login answer announces it"
+Write-Host "  3. new installs: upload pipeline\installer_packages\* to https://ryzom.mepham.uk/download/ if the installer packages changed"

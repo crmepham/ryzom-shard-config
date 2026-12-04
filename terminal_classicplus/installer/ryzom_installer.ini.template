@@ -1,0 +1,64 @@
+; Ryzom Classic+ installer configuration, rendered by build_installer.ps1 into
+; ryzom/tools/client/ryzom_installer/res/ryzom_installer.ini just before the build (and restored afterwards).
+; It is embedded in the installer executable, which makes the download credentials part of the artefact only:
+; this template, the rendered file and the artefact are never committed to the public fork.
+;
+; Placeholders, written between two @ signs (build_installer.ps1 replaces them; keep this comment free of them):
+;   VERSION                 config version, grows with every build: a player's saved copy of this file is replaced by the embedded one
+;                           when the embedded version is greater (see CConfigFile::load), which is how new URLs/sizes reach re-runs
+;   PRODUCT_NAME            "Ryzom Classic+" (a test build uses another name, to stay away from an installed one)
+;   INSTALLER_UPDATE_URL    https://user:password@ryzom.mepham.uk/download/installer_update.ini
+;   CREDENTIALS             user:password of https://ryzom.mepham.uk/download/ (percent-encoded), used as URL userinfo
+;   DATA_COMPRESSED_SIZE    size in bytes of classicplus_data.7z
+;   DATA_UNCOMPRESSED_SIZE  size in bytes of the data once extracted
+version=@VERSION@
+
+[common]
+installation_directory=
+; where the installer looks for a newer installer (see CInstallerUpdater): installer_update.ini next to the zip, made by build_installer.ps1
+installer_update_url="@INSTALLER_UPDATE_URL@"
+; the profile (client.cfg and the client's per-user files) is %APPDATA%\Ryzom Classic+\<id>, never the official client's %APPDATA%\Ryzom\0
+default_profile_id=classicplus
+should_uninstall_old_client=false
+installer_filename_windows=ryzom_installer_qt_r.exe
+installer_filename_osx="Ryzom Installer.app/Contents/MacOS/Ryzom Installer"
+installer_filename_linux=ryzom_installer_qt
+
+; the product name is also the application name: it names the installation directory, the config and profile
+; directories, the shortcuts and the Add/Remove entry, so nothing is shared with the official Ryzom installer
+[product]
+name="@PRODUCT_NAME@"
+publisher="Classic+"
+url_about=https://ryzom.mepham.uk/
+url_help=https://ryzom.mepham.uk/
+comments=Ryzom Classic+ client
+
+[servers]
+size=1
+default=0
+
+[server_0]
+id=classicplus
+name=Classic+
+display_url="https://ryzom.mepham.uk/"
+; not used by the installer
+files_list_url=
+data_download_url="https://@CREDENTIALS@@ryzom.mepham.uk/download/classicplus_data.7z"
+data_download_filename=classicplus_data.7z
+data_compressed_size=@DATA_COMPRESSED_SIZE@
+data_uncompressed_size=@DATA_UNCOMPRESSED_SIZE@
+client_download_url="https://@CREDENTIALS@@ryzom.mepham.uk/download/classicplus_client_$ARCH.7z"
+client_download_filename=classicplus_client_$ARCH.7z
+cfg_download_url="https://@CREDENTIALS@@ryzom.mepham.uk/download/client_classicplus.cfg"
+cfg_download_filename=client_classicplus.cfg
+client_filename_windows=ryzom_client_r.exe
+client_filename_osx=Ryzom.app/Contents/MacOS/Ryzom
+client_filename_linux=ryzom_client
+client_filename_old_windows=
+configuration_filename_windows=ryzom_configuration_qt_r.exe
+configuration_filename_osx=Ryzom.app/Contents/MacOS/RyzomConfiguration
+configuration_filename_linux=ryzom_configuration_qt
+comments=
+
+[profiles]
+size=0
