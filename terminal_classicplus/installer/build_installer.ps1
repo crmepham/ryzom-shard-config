@@ -20,8 +20,8 @@
 [CmdletBinding()]
 param(
     # bytes of classicplus_data.7z and of its content: the progress bar and the free disk space check use them, update when the archive changes
-    [UInt64]$DataCompressedSize = 1521972913,
-    [UInt64]$DataUncompressedSize = 7263450494,
+    [UInt64]$DataCompressedSize = 1521950022,
+    [UInt64]$DataUncompressedSize = 7263331927,
 
     [string]$SecretsFile = (Join-Path $env:USERPROFILE '.ryzom_secrets\classicplus_download'),
     [string]$CodeDir = 'E:\ryzomcore_next\code',
