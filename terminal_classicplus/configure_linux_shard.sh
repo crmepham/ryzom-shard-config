@@ -34,6 +34,20 @@ for inc in $(grep -rhoI '"\.\./live/service_[a-z_]*/[a-z_]*\.cfg"' . --include=*
   [ -f "$PM/default/$name" ] || { echo "no default cfg for $inc" >&2; exit 1; }
   { cat "$PM/default/$name"; printf '\nPaths += {\n\t"%s",\n};\n' "$SL/live/$dir"; } > "live/$dir/$name"
 done
+# Classic+ plays the classic scale: the default cfg's 2021 rebalance (69be85d) gives players the scores
+# (characteristic x 60) and weapon damage (300 + 30 per step) of today's Ryzom, while the classic creature
+# sheets keep their classic hit points and damage. Restore the classic values (the EGS defaults for the
+# scores, the values before that rebalance for damage and regeneration). A variable set twice in an
+# included cfg keeps its first value, so the lines are rewritten in place.
+EGS_LIVE=live/service_entities_game_service/entities_game_service.cfg
+if [ -f "$EGS_LIVE" ]; then
+  for kv in PhysicalCharacteristicsBaseValue=10 PhysicalCharacteristicsFactor=10 MinDamage=27 DamageStep=1 \
+            RegenDivisor=12.5 RegenReposFactor=2.0 RegenOffset=0.6; do
+    k=${kv%%=*}; v=${kv#*=}
+    grep -q "^$k[[:space:]]*=" "$EGS_LIVE" || { echo "$k not found in $EGS_LIVE" >&2; exit 1; }
+    sed -i "s#^$k[[:space:]]*=.*#$k = $v; // Classic+ (configure_linux_shard.sh)#" "$EGS_LIVE"
+  done
+fi
 
 echo "== directories the services write to"
 mkdir -p local data_shard_mainland save_shard save_shard_bs save_shard_lgs incremental_backup rrd_graphs www certs
