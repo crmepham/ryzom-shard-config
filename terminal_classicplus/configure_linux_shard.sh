@@ -25,7 +25,11 @@ for dir in $(grep -rhoI '"\.\./live/service_[a-z_]*/' . --include=*.cfg | sed 's
   mkdir -p "live/$dir"
   if [ -d "$SHARD/$dir" ]; then
     for f in "$SHARD/$dir"/*; do
-      [[ "$(basename "$f")" == *.cfg ]] || ln -sfn "$f" "live/$dir/$(basename "$f")"
+      # the cfgs made below from default/ are written here, not linked (a write would go through the link
+      # into pipeline/shard); a cfg of the data with no default, such as the EGS gameplay settings that
+      # the leveldesign installs (entities_game_service_gameplay.cfg), is linked like the other data
+      name=$(basename "$f")
+      [[ "$name" == *.cfg && -f "$PM/default/$name" ]] || ln -sfn "$f" "live/$dir/$name"
     done
   fi
 done
@@ -34,19 +38,13 @@ for inc in $(grep -rhoI '"\.\./live/service_[a-z_]*/[a-z_]*\.cfg"' . --include=*
   [ -f "$PM/default/$name" ] || { echo "no default cfg for $inc" >&2; exit 1; }
   { cat "$PM/default/$name"; printf '\nPaths += {\n\t"%s",\n};\n' "$SL/live/$dir"; } > "live/$dir/$name"
 done
-# Classic+ plays the classic scale: the default cfg's 2021 rebalance (69be85d) gives players the scores
-# (characteristic x 60) and weapon damage (300 + 30 per step) of today's Ryzom, while the classic creature
-# sheets keep their classic hit points and damage. Restore the classic values (the EGS defaults for the
-# scores, the values before that rebalance for damage and regeneration). A variable set twice in an
-# included cfg keeps its first value, so the lines are rewritten in place.
-EGS_LIVE=live/service_entities_game_service/entities_game_service.cfg
-if [ -f "$EGS_LIVE" ]; then
-  for kv in PhysicalCharacteristicsBaseValue=10 PhysicalCharacteristicsFactor=10 MinDamage=27 DamageStep=1 \
-            RegenDivisor=12.5 RegenReposFactor=2.0 RegenOffset=0.6; do
-    k=${kv%%=*}; v=${kv#*=}
-    grep -q "^$k[[:space:]]*=" "$EGS_LIVE" || { echo "$k not found in $EGS_LIVE" >&2; exit 1; }
-    sed -i "s#^$k[[:space:]]*=.*#$k = $v; // Classic+ (configure_linux_shard.sh)#" "$EGS_LIVE"
-  done
+# The game balance (scores, weapon damage, regeneration, XP) comes from the leveldesign: the EGS cfg includes
+# entities_game_service_gameplay.cfg, which the classic leveldesign installs with classic's values. NeL only
+# warns when an include is missing and the EGS would then run on the code defaults, so stop here instead.
+EGS_DIR=live/service_entities_game_service
+if [ -f "$EGS_DIR/entities_game_service.cfg" ] && grep -q '^#include "entities_game_service_gameplay.cfg"' "$EGS_DIR/entities_game_service.cfg"; then
+  [ -f "$EGS_DIR/entities_game_service_gameplay.cfg" ] || { echo "no $EGS_DIR/entities_game_service_gameplay.cfg: install the shard data of the leveldesign" >&2; exit 1; }
+  echo "EGS gameplay: $(grep -hoE '^(MinDamage|DamageStep|PhysicalCharacteristicsFactor|RegenDivisor)[[:space:]]*=[^;]*' "$EGS_DIR/entities_game_service_gameplay.cfg" | tr -s ' \t' ' ' | paste -sd, -)"
 fi
 
 echo "== directories the services write to"
