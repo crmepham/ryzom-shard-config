@@ -8,6 +8,7 @@ param(
 	[switch]$SkipClient,   # do not rebuild ryzom_client_r.exe and friends
 	[switch]$RebuildData,  # run the whole gamedata export/build/install first (slow; needed when graphics/sound/leveldesign changed)
 	[switch]$SkipPack,     # do not refresh the installer .7z packages
+	[switch]$PackClientOnly, # refresh only classicplus_client_win64.7z (binaries changed, data did not)
 	[string]$CfgNote = ""  # marker comment appended to client_default.cfg, to force/verify a patch (e.g. "Classic+ patch 2 test")
 )
 $ErrorActionPreference = "Stop"
@@ -61,6 +62,17 @@ Step "exedll_win64 (exe, dlls, cfg) into pipeline\install" {
 	Gd @("3_install.py", "-ipj", "common/exedll_win64")
 }
 
+Step "OpenSSL msquic.dll (redist) over the Schannel build" {
+	# The externals ship the Schannel msquic (needs Windows 11 / Server 2022 TLS 1.3); the OpenSSL build of the same version
+	# works on Windows 10. The lib step copies the externals one into the exedll_win64_lib package; replace it everywhere.
+	$msquic = Join-Path $here "redist\msquic.dll"
+	foreach ($dir in @("pipeline\export\common\exedll_win64\lib_exe_dll", "pipeline\install\exedll_win64_lib")) {
+		Copy-Item $msquic (Join-Path (Join-Path $Root $dir) "msquic.dll") -Force
+		# the redist file is older than the pipeline tags: without a fresh mtime d1 would not repack the category
+		(Get-Item (Join-Path (Join-Path $Root $dir) "msquic.dll")).LastWriteTime = Get-Date
+	}
+}
+
 Step "d1_client_patch.py (bnp + patch_gen, new version only if something changed)" {
 	Gd @("d1_client_patch.py")
 }
@@ -70,7 +82,7 @@ Step "d2_client_install.py (client_install\win64)" {
 
 if (-not $SkipPack) {
 	Step "installer packages" {
-		& (Join-Path $here "pack_installer_packages.ps1") -Root $Root
+		& (Join-Path $here "pack_installer_packages.ps1") -Root $Root -ClientOnly:$PackClientOnly
 	}
 }
 

@@ -62,3 +62,7 @@ unpacked categories' .bnp, so it does not redownload them.
 Only the OpenAL driver is built (`nel_drv_openal_win_r.dll` + `OpenAL32.dll`); `DriverSound = "OpenAL"` is therefore forced in the
 generated cfg. The sample banks and music come from `pipeline\client_dev\sound_live` and are shipped as a loose `sound_live\` folder
 in the data package (not patched; the in-client patcher does not know about it).
+
+## msquic.dll: the OpenSSL build
+
+The client connects to the frontend over QUIC with msquic.dll. The externals ship the Schannel build of msquic, which uses the TLS 1.3 of Windows itself and so works on Windows 11 and Server 2022 only: on Windows 10 the client fails before it sends anything ("uiQuicFailed"). `redist/msquic.dll` is the OpenSSL build of the same version (2.6.3, Microsoft-signed, from the NuGet package Microsoft.Native.Quic.MsQuic.OpenSSL), which works on Windows 10 too. make_patch.ps1 copies it over the exedll_win64_lib copy (with a fresh time, so the pipeline repacks it); keep its version equal to the externals' msquic when they are updated.

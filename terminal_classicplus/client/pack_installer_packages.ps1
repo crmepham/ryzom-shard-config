@@ -8,7 +8,8 @@
 # Archives are LZMA2, non-solid (the installer's 7z reader holds one block in memory at a time), no BCJ filter.
 param(
 	[string]$Root = "E:\ryzomcore_next",
-	[switch]$SkipSeedUnpack
+	[switch]$SkipSeedUnpack,
+	[switch]$ClientOnly   # only rebuild classicplus_client_win64.7z and client_classicplus.cfg (binaries changed, data did not)
 )
 $ErrorActionPreference = "Stop"
 $7za = "E:\2026q4_external_v143_x64\bin\7za.exe"
@@ -17,6 +18,7 @@ $patch = Join-Path $Root "pipeline\client_patch"
 $out = Join-Path $Root "pipeline\installer_packages"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
+if (-not $ClientOnly) {
 # the live sound set is a loose folder, not part of the patch
 $soundSrc = Join-Path $Root "pipeline\client_dev\sound_live"
 $soundDst = Join-Path $inst "sound_live"
@@ -52,9 +54,12 @@ foreach ($f in Get-ChildItem (Join-Path $inst "data") -Filter "*.bnp") {
 	if (Test-Path $srcBnp) { $f.LastWriteTimeUtc = (Get-Item $srcBnp).LastWriteTimeUtc }
 }
 
+}
+
 $clientArc = Join-Path $out "classicplus_client_win64.7z"
 $dataArc = Join-Path $out "classicplus_data.7z"
-Remove-Item $clientArc, $dataArc -ErrorAction SilentlyContinue
+Remove-Item $clientArc -ErrorAction SilentlyContinue
+if (-not $ClientOnly) { Remove-Item $dataArc -ErrorAction SilentlyContinue }
 $opts = @("-t7z", "-m0=lzma2", "-mx=5", "-ms=off", "-mf=off", "-mmt=on")
 
 Push-Location $inst
@@ -62,15 +67,18 @@ try {
 	$rootFiles = Get-ChildItem $inst -File | ForEach-Object { $_.Name }
 	& $7za a @opts $clientArc @rootFiles | Out-Host
 	if ($LASTEXITCODE -ne 0) { throw "7za client failed" }
-	$dirs = Get-ChildItem $inst -Directory | ForEach-Object { $_.Name }
-	& $7za a @opts $dataArc @dirs | Out-Host
-	if ($LASTEXITCODE -ne 0) { throw "7za data failed" }
+	if (-not $ClientOnly) {
+		$dirs = Get-ChildItem $inst -Directory | ForEach-Object { $_.Name }
+		& $7za a @opts $dataArc @dirs | Out-Host
+		if ($LASTEXITCODE -ne 0) { throw "7za data failed" }
+	}
 } finally { Pop-Location }
 
 Copy-Item (Join-Path $inst "client_default.cfg") (Join-Path $out "client_classicplus.cfg") -Force
 
 function Sum($path) { (Get-ChildItem $path -Recurse -File | Measure-Object Length -Sum).Sum }
 $cu = ($rootFiles | ForEach-Object { (Get-Item (Join-Path $inst $_)).Length } | Measure-Object -Sum).Sum
+if ($ClientOnly) { exit 0 }
 $du = 0; foreach ($d in $dirs) { $du += Sum (Join-Path $inst $d) }
 Write-Host ""
 Write-Host ("client: compressed {0} uncompressed {1}" -f (Get-Item $clientArc).Length, $cu)
