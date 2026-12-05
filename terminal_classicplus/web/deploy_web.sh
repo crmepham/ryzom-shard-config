@@ -37,8 +37,8 @@ sudo chmod -R u=rwX,go=rX "$DST/public_php" "$DST/private_php"
 for f in config.php config_user.php; do
 	[ -f "$DST/public_php/$f" ] && sudo chown root:ryzomweb "$DST/public_php/$f" && sudo chmod 640 "$DST/public_php/$f"
 done
-for d in $WRITABLE logs; do
-	[ "$d" = logs ] && p="$DST/logs" || p="$DST/public_php/$d"
+for d in $WRITABLE logs tickets; do
+	case "$d" in logs|tickets) p="$DST/$d" ;; *) p="$DST/public_php/$d" ;; esac
 	sudo mkdir -p "$p" && sudo chown ryzomweb:ryzomweb "$p" && sudo chmod 750 "$p"
 done
 
