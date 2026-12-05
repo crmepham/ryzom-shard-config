@@ -43,7 +43,8 @@ define domain_prod
 	// only the client ports of the FES (UDP and QUIC) and the web server are reachable from the network
 	cfg BindAddress = "127.0.0.1";
 	cfg DBPort = "3306";
-	cfgAfter WebSrvHost = "http://localhost:9042";
+	// sent to the clients at login: the in-game mailbox and forum pages (only the EGS reads it)
+	cfgAfter WebSrvHost = "https://ryzom.mepham.uk";
 
 	// initial config files
 	cfgFile ../cfg/00_base.cfg
