@@ -115,7 +115,10 @@ try {
     $lines += 'cmake --build . --target ryzom_installer_qt'
     $lines += 'exit /b %errorlevel%'
     Set-Content -LiteralPath $bat -Value $lines -Encoding ASCII
-    & cmd.exe /c $bat
+    # PowerShell 5.1 turns a native program's stderr lines into errors when output is redirected: rely on the exit code
+    $eap = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    & cmd.exe /c $bat 2>&1 | ForEach-Object { "$_" }
+    $ErrorActionPreference = $eap
     if ($LASTEXITCODE -ne 0) { throw "Build failed (exit code $LASTEXITCODE)" }
 }
 catch { $buildFailed = $_ }
