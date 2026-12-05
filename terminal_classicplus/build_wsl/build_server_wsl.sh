@@ -47,6 +47,9 @@ if [ ! -f "$BUILD/build.ninja" ]; then
     -DWITH_NEL_TOOLS=OFF -DWITH_RYZOM_TOOLS=OFF -DWITH_ASSIMP=OFF \
     -DWITH_NEL_SAMPLES=OFF -DWITH_SNOWBALLS=OFF -DWITH_NELNS=OFF -DWITH_NEL_MAXPLUGIN=OFF \
     > "$HOME/ryzomcore/log_configure.txt" 2>&1 || { tail -40 "$HOME/ryzomcore/log_configure.txt"; exit 1; }
+else
+  # the source lists are file globs, read when cmake runs: run it again so new source files are built and linked
+  cmake "$BUILD" >> "$HOME/ryzomcore/log_configure.txt" 2>&1 || { tail -40 "$HOME/ryzomcore/log_configure.txt"; exit 1; }
 fi
 
 time cmake --build "$BUILD" --target "$TARGET" -j"$(nproc)"
