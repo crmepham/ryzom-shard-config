@@ -27,6 +27,9 @@ param(
     [string]$RemoteDir = '/srv/classicplus-dl/download'
 )
 $ErrorActionPreference = 'Stop'
+# the Visual Studio environment of the installer build calls vswhere.exe, which is not on every PATH
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer'
+if ((Test-Path $vswhere) -and ($env:PATH -notlike "*$vswhere*")) { $env:PATH = "$vswhere;$env:PATH" }
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $out = Join-Path $Root 'pipeline\installer_packages'
 $inst = Join-Path $Root 'pipeline\client_install\win64'
