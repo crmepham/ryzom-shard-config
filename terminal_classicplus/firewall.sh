@@ -1,8 +1,8 @@
 #!/bin/bash
 # The ufw rules of the Classic+ VPS (ryzom.mepham.uk). Safe to rerun: ufw skips a rule it already has.
-# Run as a user with sudo; ssh is limited, everything else not listed here stays closed.
+# Run as a user with sudo; ssh is open (key-only, fail2ban), everything else not listed here stays closed.
 set -euo pipefail
-sudo ufw limit 22/tcp comment "ssh"
+sudo ufw allow 22/tcp comment "ssh"
 sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
 # frontends (fes_mainland_01/02): the game over UDP, and over QUIC

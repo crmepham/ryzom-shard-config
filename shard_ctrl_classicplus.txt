@@ -45,6 +45,8 @@ define domain_prod
 	cfg DBPort = "3306";
 	// sent to the clients at login: the in-game mailbox and forum pages (only the EGS reads it)
 	cfgAfter WebSrvHost = "https://ryzom.mepham.uk";
+	// the cult registry the Hall of Fame pages (/hof/) read: under the web's USERS_DIR (only the EGS reads it)
+	cfgAfter CultRegistryFile = "/srv/classicplus-www/hof/cults.json";
 
 	// initial config files
 	cfgFile ../cfg/00_base.cfg
