@@ -58,11 +58,21 @@ Write-Host "data archive: $compressed bytes, $uncompressed once extracted"
 # --- 3. installer, with the sizes of this archive
 & (Join-Path $here 'build_installer.ps1') -DataCompressedSize $compressed -DataUncompressedSize $uncompressed
 
+# sizes for the Clients page of the account tool: what a fresh install downloads, and the disk space it takes
+$downloadBytes = [UInt64]0
+foreach ($f in 'RyzomClassicPlusInstaller.zip', 'classicplus_data.7z', 'classicplus_client_win64.7z') {
+    $downloadBytes += [UInt64](Get-Item (Join-Path $out $f)).Length
+}
+$installBytes = [UInt64]((Get-ChildItem $inst -Recurse -File | Measure-Object Length -Sum).Sum)
+$sizesJson = "{`"download_bytes`": $downloadBytes, `"install_bytes`": $installBytes, `"patch`": $local}"
+[IO.File]::WriteAllText((Join-Path $out 'client_sizes.json'), $sizesJson + "`n")
+Write-Host "client_sizes.json: $sizesJson"
+
 if ($NoUpload) { Write-Host 'built, not uploaded (-NoUpload)'; exit 0 }
 
 # --- 4. upload: archives first, the installer, its update ini last
 $files = @('classicplus_data.7z', 'classicplus_client_win64.7z', 'client_classicplus.cfg',
-           'RyzomClassicPlusInstaller.zip', 'RyzomClassicPlusInstaller_update.7z', 'installer_update.ini')
+           'RyzomClassicPlusInstaller.zip', 'RyzomClassicPlusInstaller_update.7z', 'client_sizes.json', 'installer_update.ini')
 foreach ($f in $files) { if (-not (Test-Path (Join-Path $out $f))) { throw "missing $f in $out" } }
 $sums = @{}
 foreach ($f in $files) { $sums[$f] = (Get-FileHash (Join-Path $out $f) -Algorithm SHA256).Hash.ToLower() }
