@@ -11,7 +11,7 @@
 set -euo pipefail
 DEST=$HOME/backups/classicplus
 KEY=$HOME/.ssh/classicplus_backup
-VPS=ryzom@77.216.188.153
+VPS=ryzom@ryzom.mepham.uk
 SELF=$(readlink -f "$0")
 
 if [ "${1:-}" = "--install-cron" ]; then
@@ -26,7 +26,7 @@ mkdir -p "$DEST"
 chmod 700 "$DEST"
 echo "== $(date -Is) pull"
 # With rrsync the remote path is relative to the folder the key may read
-rsync -a --exclude '.partial-*' -e "ssh -i $KEY -o IdentitiesOnly=yes -o BatchMode=yes" "$VPS:" "$DEST/"
+rsync -a --exclude '.partial-*' -e "ssh -i $KEY -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new" "$VPS:" "$DEST/"
 find "$DEST" -mindepth 1 -maxdepth 1 -type d -name '20??-??-??' -mtime +60 -exec rm -rf {} + -print
 ls "$DEST" | tail -3
 echo "== done"
