@@ -36,8 +36,9 @@ class Dash:
         r = self.rpc("tools/call", {"name": "run_command", "arguments": {"dashboard": "mainland", "process": process, "command": command, "args": []}})
         return "\n".join(c.get("text", "") for c in r.get("result", {}).get("content", []))
 
-def var(text):
-    m = re.findall(r"=\s*(-?[0-9.]+)", text)
+def var(text, name=None):
+    # the console answer can carry lines of other clients' commands: read the line of this variable only
+    m = re.findall((r"Variable " + name if name else r"") + r"\s*=\s*(-?[0-9.]+)", text)
     return float(m[-1]) if m else None
 
 def cpu_wait():
@@ -51,13 +52,13 @@ def main():
     while True:
         try:
             if dash is None: dash = Dash()
-            c0, t0 = var(dash.cmd("ts", "TickGameCycle")), time.time()
+            c0, t0 = var(dash.cmd("ts", "TickGameCycle"), "TickGameCycle"), time.time()
             loops = []
             while time.time() - t0 < 10:
-                v = var(dash.cmd("ts", "TotalSpeedLoop"))
+                v = var(dash.cmd("ts", "TotalSpeedLoop"), "TotalSpeedLoop")
                 if v is not None: loops.append(v)
                 time.sleep(0.5)
-            c1, t1 = var(dash.cmd("ts", "TickGameCycle")), time.time()
+            c1, t1 = var(dash.cmd("ts", "TickGameCycle"), "TickGameCycle"), time.time()
             if time.time() - last_players > 60:
                 players, last_players = str(len(re.findall(r"Name: ", dash.cmd("egs", "displayPlayers")))), time.time()
             ticks = round((c1 - c0) * 10 / (t1 - t0), 1) if c0 is not None and c1 is not None else ""
