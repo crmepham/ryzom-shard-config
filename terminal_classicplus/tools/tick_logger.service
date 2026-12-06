@@ -1,0 +1,15 @@
+# Classic+ tick logger (tick_logger.py): install with
+#   sudo install -m 644 tick_logger.service /etc/systemd/system/ && sudo systemctl enable --now tick_logger
+[Unit]
+Description=Classic+ tick logger (shard_live/tick_log/*.csv)
+After=network.target
+
+[Service]
+User=ryzom
+ExecStart=/usr/bin/python3 /home/ryzom/ryzomcore/patchman/terminal_classicplus/tools/tick_logger.py
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
