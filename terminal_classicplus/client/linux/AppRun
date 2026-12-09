@@ -1,0 +1,25 @@
+#!/bin/sh
+# Ryzom Classic+ AppImage entry point.
+HERE="$(dirname "$(readlink -f "$0")")"
+export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# The client keeps its files (client.cfg, logs, saves and the patched game data) in this folder
+# (CPath::getApplicationDirectory). Give a first start the login screen's data; the patcher does the rest.
+PROFILE="${HOME:-.}/.local/share/Ryzom Classic+"
+SEED="$HERE/usr/share/ryzom-classicplus/seed/data"
+if mkdir -p "$PROFILE/data" 2>/dev/null; then
+	# The patcher keeps its files (unpack/, data/) in the directory that holds client_default.cfg, and the client
+	# looks for that file in its working directory (the profile) first: keep the AppImage's copy there, refreshed
+	# whenever a new AppImage brings a different one.
+	if ! cmp -s "$HERE/usr/bin/client_default.cfg" "$PROFILE/client_default.cfg"; then
+		cp "$HERE/usr/bin/client_default.cfg" "$PROFILE/.client_default.cfg.tmp" && mv "$PROFILE/.client_default.cfg.tmp" "$PROFILE/client_default.cfg"
+	fi
+	for f in "$SEED"/*; do
+		n="$(basename "$f")"
+		if [ ! -e "$PROFILE/data/$n" ]; then
+			cp "$f" "$PROFILE/data/.$n.tmp" && mv "$PROFILE/data/.$n.tmp" "$PROFILE/data/$n"
+		fi
+	done
+fi
+
+exec "$HERE/usr/bin/ryzom_client" "$@"

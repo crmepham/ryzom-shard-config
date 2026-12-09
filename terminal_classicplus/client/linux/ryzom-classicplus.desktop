@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ryzom Classic+
+Comment=The original Ryzom on the Ryzom Core 4 engine
+Exec=ryzom_client
+Icon=ryzom-classicplus
+Categories=Game;RolePlaying;
+Terminal=false

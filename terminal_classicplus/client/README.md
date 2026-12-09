@@ -68,3 +68,13 @@ in the data package (not patched; the in-client patcher does not know about it).
 ## msquic.dll: the OpenSSL build
 
 The client connects to the frontend over QUIC with msquic.dll. The externals ship the Schannel build of msquic, which uses the TLS 1.3 of Windows itself and so works on Windows 11 and Server 2022 only: on Windows 10 the client fails before it sends anything ("uiQuicFailed"). `redist/msquic.dll` is the OpenSSL build of the same version (2.6.3, Microsoft-signed, from the NuGet package Microsoft.Native.Quic.MsQuic.OpenSSL), which works on Windows 10 too. make_patch.ps1 copies it over the exedll_win64_lib copy (with a fresh time, so the pipeline repacks it); keep its version equal to the externals' msquic when they are updated.
+
+## Linux (AppImage)
+
+Built in WSL (Ubuntu-24.04) in `~/classicplus-linux`: `configure.sh` once, then `build.sh` (static client, FINAL_VERSION) on the
+code branch that live runs plus the Linux fixes (branch `classicplus/linux-client`). `linux/package_appimage.sh` then writes
+`~/classicplus-linux/Ryzom_Classic+-x86_64.AppImage` with the Classic+ cfg from `pipeline\cfg_override`, `sound_live\`, and the
+newest patch's login-screen .bnp files as a seed. `AppRun` copies the seed files missing from `~/.local/share/Ryzom Classic+/data`;
+the in-game patcher brings that folder up to date on login and downloads the rest. The client skips the patch's Windows binaries
+(no `main_exedll_linux64` category needed) and restarts the AppImage itself after a patch. A new client version is a new AppImage,
+downloaded from `/download/`. Needs glibc 2.38 (Ubuntu 24.04, Debian 13, Fedora 39 or newer); the AppImage runtime is static, so no libfuse2 is needed (only fusermount).
