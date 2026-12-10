@@ -47,6 +47,10 @@ define domain_prod
 	cfgAfter WebSrvHost = "https://ryzom.mepham.uk";
 	// the cult registry the Hall of Fame pages (/hof/) read: under the web's USERS_DIR (only the EGS reads it)
 	cfgAfter CultRegistryFile = "/srv/classicplus-www/hof/cults.json";
+	// harvesting XP per finished source (default 5); raised to bring harvesting closer to a kill at the same level (only the EGS reads it)
+	cfgAfter ForageExtractionXPFactor = 7.5;
+	// Classic+ achievements (only the EGS reads it)
+	cfgAfter AchievementsEnabled = 1;
 
 	// initial config files
 	cfgFile ../cfg/00_base.cfg
