@@ -1,25 +1,64 @@
 #!/bin/sh
 # Ryzom Classic+ AppImage entry point.
 HERE="$(dirname "$(readlink -f "$0")")"
-export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 # The client keeps its files (client.cfg, logs, saves and the patched game data) in this folder
 # (CPath::getApplicationDirectory). Give a first start the login screen's data; the patcher does the rest.
 PROFILE="${HOME:-.}/.local/share/Ryzom Classic+"
 SEED="$HERE/usr/share/ryzom-classicplus/seed/data"
+
+# The in-game patcher (category main_exedll_linux64) unpacks the newest program into $PROFILE/linux64: ryzom_client,
+# libmsquic.so.2, client_default.cfg and ryzom_client.version ("<commit epoch> <short sha>"). Run it instead of the program
+# in this AppImage unless the AppImage is newer (a newer AppImage always wins, and downloading one repairs a broken patch).
+PATCHED="$PROFILE/linux64"
+
+# first field of a version file as a number, 0 when the file is missing or not a number
+epoch_of() {
+	e=0
+	if [ -r "$1" ]; then
+		read -r e _ < "$1" || true
+	fi
+	case "$e" in
+		''|*[!0-9]*) e=0 ;;
+	esac
+	echo "$e"
+}
+
+BIN="$HERE/usr/bin/ryzom_client"
+CFG="$HERE/usr/bin/client_default.cfg"
+LIBS="$HERE/usr/lib"
+if [ -f "$PATCHED/ryzom_client" ]; then
+	APP_EPOCH="$(epoch_of "$HERE/usr/bin/ryzom_client.version")"
+	PATCHED_EPOCH="$(epoch_of "$PATCHED/ryzom_client.version")"
+	# the patcher's files get no exec bit
+	if [ "$PATCHED_EPOCH" -ge "$APP_EPOCH" ] && chmod +x "$PATCHED/ryzom_client" 2>/dev/null; then
+		BIN="$PATCHED/ryzom_client"
+		LIBS="$PATCHED:$HERE/usr/lib"
+		[ ! -f "$PATCHED/client_default.cfg" ] || CFG="$PATCHED/client_default.cfg"
+	fi
+fi
+# A client restarted after a patch inherits the library path this script made for it, with the mount of the AppImage
+# run that is gone now: start again from the library path the first run was given
+if [ -n "${RYZOM_APPRUN_LD_LIBRARY_PATH+set}" ]; then
+	LD_LIBRARY_PATH="$RYZOM_APPRUN_LD_LIBRARY_PATH"
+else
+	export RYZOM_APPRUN_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
+fi
+export LD_LIBRARY_PATH="$LIBS${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
 if mkdir -p "$PROFILE/data" 2>/dev/null; then
 	# The patcher keeps its files (unpack/, data/) in the directory that holds client_default.cfg, and the client
-	# looks for that file in its working directory (the profile) first: keep the AppImage's copy there, refreshed
-	# whenever a new AppImage brings a different one.
-	if ! cmp -s "$HERE/usr/bin/client_default.cfg" "$PROFILE/client_default.cfg"; then
-		cp "$HERE/usr/bin/client_default.cfg" "$PROFILE/.client_default.cfg.tmp" && mv "$PROFILE/.client_default.cfg.tmp" "$PROFILE/client_default.cfg"
+	# looks for that file in its working directory (the profile) first: keep the chosen copy there, refreshed
+	# whenever a new AppImage or patch brings a different one. The player's own client.cfg is never touched.
+	if ! cmp -s "$CFG" "$PROFILE/client_default.cfg"; then
+		cp "$CFG" "$PROFILE/.client_default.cfg.tmp" && mv "$PROFILE/.client_default.cfg.tmp" "$PROFILE/client_default.cfg" || rm -f "$PROFILE/.client_default.cfg.tmp"
 	fi
 	for f in "$SEED"/*; do
 		n="$(basename "$f")"
 		if [ ! -e "$PROFILE/data/$n" ]; then
-			cp "$f" "$PROFILE/data/.$n.tmp" && mv "$PROFILE/data/.$n.tmp" "$PROFILE/data/$n"
+			cp "$f" "$PROFILE/data/.$n.tmp" && mv "$PROFILE/data/.$n.tmp" "$PROFILE/data/$n" || rm -f "$PROFILE/data/.$n.tmp"
 		fi
 	done
 fi
 
-exec "$HERE/usr/bin/ryzom_client" "$@"
+exec "$BIN" "$@"

@@ -2,12 +2,13 @@
 # pipeline, refresh the client install tree and the installer packages, and print what is left to do by hand
 # (upload and domain patch_version are NOT done here). See README.md.
 #
-#   powershell -ExecutionPolicy Bypass -File make_patch.ps1 [-SkipClient] [-RebuildData] [-SkipPack]
+#   powershell -ExecutionPolicy Bypass -File make_patch.ps1 [-SkipClient] [-RebuildData] [-SkipPack] [-SkipLinux]
 param(
 	[string]$Root = "E:\ryzomcore_next",
 	[switch]$SkipClient,   # do not rebuild ryzom_client_r.exe and friends
 	[switch]$RebuildData,  # run the whole gamedata export/build/install first (slow; needed when graphics/sound/leveldesign changed)
 	[switch]$SkipPack,     # do not refresh the installer .7z packages
+	[switch]$SkipLinux,    # do not build/stage the Linux client (WSL); the staged files in pipeline\install\exedll_linux64 are used as they are
 	[switch]$PackClientOnly, # refresh only classicplus_client_win64.7z (binaries changed, data did not)
 	[string]$CfgNote = ""  # marker comment appended to client_default.cfg, to force/verify a patch (e.g. "Classic+ patch 2 test")
 )
@@ -73,6 +74,28 @@ Step "OpenSSL msquic.dll (redist) over the Schannel build" {
 			Copy-Item $msquic $dst -Force
 			# the redist file is older than the pipeline tags: without a fresh mtime d1 would not repack the category
 			(Get-Item $dst).LastWriteTime = Get-Date
+		}
+	}
+}
+
+if (-not $SkipLinux) {
+	Step "Linux client (WSL build, staged into pipeline\install\exedll_linux64)" {
+		# The WSL tree builds the code HEAD from origin: it must be pushed (the stage script says so when it is not).
+		$head = (& git -C (Join-Path $Root "code") rev-parse HEAD).Trim()
+		if ($LASTEXITCODE -ne 0) { throw "git rev-parse HEAD failed" }
+		$env:MSYS_NO_PATHCONV = "1"
+		& wsl -d Ubuntu-24.04 -- bash /mnt/e/ryzomcore_next/patchman/terminal_classicplus/client/linux/stage_exedll_linux64.sh $head
+		if ($LASTEXITCODE -ne 0) { throw "Linux client stage failed ($LASTEXITCODE); push the code, or use -SkipLinux" }
+	}
+} else {
+	$verFile = Join-Path $Root "pipeline\install\exedll_linux64\ryzom_client.version"
+	$head = (& git -C (Join-Path $Root "code") rev-parse --short HEAD).Trim()
+	if (-not (Test-Path $verFile)) {
+		Write-Warning "-SkipLinux: $verFile is missing, the patch has no Linux client"
+	} else {
+		$staged = ((Get-Content $verFile -Raw).Trim() -split '\s+')[-1]
+		if (-not $head.StartsWith($staged) -and -not $staged.StartsWith($head)) {
+			Write-Warning "-SkipLinux: the staged Linux client is $staged, the code HEAD is $head"
 		}
 	}
 }
