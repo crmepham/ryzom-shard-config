@@ -27,8 +27,12 @@ SHA="${1:-}"
 grep -q 'StartupHost = "https://ryzom.mepham.uk"' "$CFG" || { echo "$CFG is not the Classic+ cfg"; exit 1; }
 grep -q '^PatchWanted = 1' "$CFG" || { echo "$CFG has no PatchWanted = 1"; exit 1; }
 
+# gh and git are Windows programs: give them Windows paths (MSYS does not always convert them, e.g. under make_patch.ps1)
+winpath() { cygpath -m "$1" 2>/dev/null || printf '%s
+' "$1"; }
+
 # gh --commit wants the full sha
-FULL="$(git -C "$ROOT/code" rev-parse --verify --quiet "$SHA^{commit}" || true)"
+FULL="$(git -C "$(winpath "$ROOT/code")" rev-parse --verify --quiet "$SHA^{commit}" || true)"
 [ -n "$FULL" ] || FULL="$SHA"
 
 TMP="$(mktemp -d)"
@@ -52,7 +56,7 @@ if [ -z "$RUN" ]; then
 fi
 echo "using run $RUN of $WF ($FULL)"
 
-gh run download -R "$REPO" "$RUN" -n "$ART" -D "$TMP/art"
+gh run download -R "$REPO" "$RUN" -n "$ART" -D "$(winpath "$TMP/art")"
 for f in classicplus-macos-app.tar.gz exedll_osx/ryzom_client exedll_osx/ryzom_client.version; do
 	[ -s "$TMP/art/$f" ] || { echo "artifact $ART has no $f"; exit 1; }
 done
