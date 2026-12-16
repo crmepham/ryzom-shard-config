@@ -2,13 +2,14 @@
 # pipeline, refresh the client install tree and the installer packages, and print what is left to do by hand
 # (upload and domain patch_version are NOT done here). See README.md.
 #
-#   powershell -ExecutionPolicy Bypass -File make_patch.ps1 [-SkipClient] [-RebuildData] [-SkipPack] [-SkipLinux]
+#   powershell -ExecutionPolicy Bypass -File make_patch.ps1 [-SkipClient] [-RebuildData] [-SkipPack] [-SkipLinux] [-SkipMac]
 param(
 	[string]$Root = "E:\ryzomcore_next",
 	[switch]$SkipClient,   # do not rebuild ryzom_client_r.exe and friends
 	[switch]$RebuildData,  # run the whole gamedata export/build/install first (slow; needed when graphics/sound/leveldesign changed)
 	[switch]$SkipPack,     # do not refresh the installer .7z packages
 	[switch]$SkipLinux,    # do not build/stage the Linux client (WSL); the staged files in pipeline\install\exedll_linux64 are used as they are
+	[switch]$SkipMac,      # do not fetch/stage the macOS client (CI build); the staged files in pipeline\install\exedll_osx are used as they are
 	[switch]$PackClientOnly, # refresh only classicplus_client_win64.7z (binaries changed, data did not)
 	[string]$CfgNote = ""  # marker comment appended to client_default.cfg, to force/verify a patch (e.g. "Classic+ patch 2 test")
 )
@@ -96,6 +97,30 @@ if (-not $SkipLinux) {
 		$staged = ((Get-Content $verFile -Raw).Trim() -split '\s+')[-1]
 		if (-not $head.StartsWith($staged) -and -not $staged.StartsWith($head)) {
 			Write-Warning "-SkipLinux: the staged Linux client is $staged, the code HEAD is $head"
+		}
+	}
+}
+
+if (-not $SkipMac) {
+	Step "macOS client (CI build of the code HEAD, staged into pipeline\install\exedll_osx)" {
+		# The macOS app is built by the workflow classicplus-macos.yml on the fork; the code HEAD must be pushed to it.
+		$head = (& git -C (Join-Path $Root "code") rev-parse HEAD).Trim()
+		if ($LASTEXITCODE -ne 0) { throw "git rev-parse HEAD failed" }
+		# Git Bash (gh is on Windows), not the WSL bash.exe that a plain PowerShell may find first on PATH
+		$gitBash = Join-Path $env:ProgramFiles "Git\bin\bash.exe"
+		if (-not (Test-Path $gitBash)) { throw "Git Bash not found at $gitBash" }
+		& $gitBash (Join-Path $here "macos/stage_exedll_osx.sh") $head
+		if ($LASTEXITCODE -ne 0) { throw "macOS client stage failed ($LASTEXITCODE); push the code and wait for the build, or use -SkipMac" }
+	}
+} else {
+	$verFile = Join-Path $Root "pipeline\install\exedll_osx\ryzom_client.version"
+	$head = (& git -C (Join-Path $Root "code") rev-parse --short HEAD).Trim()
+	if (-not (Test-Path $verFile)) {
+		Write-Warning "-SkipMac: $verFile is missing, the patch has no macOS client"
+	} else {
+		$staged = ((Get-Content $verFile -Raw).Trim() -split '\s+')[-1]
+		if (-not $head.StartsWith($staged) -and -not $staged.StartsWith($head)) {
+			Write-Warning "-SkipMac: the staged macOS client is $staged, the code HEAD is $head"
 		}
 	}
 }
