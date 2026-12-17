@@ -50,8 +50,8 @@ define domain_prod
 	// harvesting XP per finished source (default 5): doubled (only the EGS reads it)
 	cfgAfter ForageExtractionXPFactor = 10.0;
 	// harvested quantity: added to the quantity rate of every extraction (the gameplay cfg has 0, the bricks give 0.34 to 0.57),
-	// a little more material per source (only the EGS reads it)
-	cfgAfter ForageQuantityBaseRate = 0.05;
+	// about 5 materials where the basic quantity brick alone gave 3 (0.23 is also the code default) (only the EGS reads it)
+	cfgAfter ForageQuantityBaseRate = 0.23;
 	// Classic+ achievements (only the EGS reads it)
 	cfgAfter AchievementsEnabled = 1;
 
