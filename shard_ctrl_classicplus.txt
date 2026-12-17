@@ -47,8 +47,11 @@ define domain_prod
 	cfgAfter WebSrvHost = "https://ryzom.mepham.uk";
 	// the cult registry the Hall of Fame pages (/hof/) read: under the web's USERS_DIR (only the EGS reads it)
 	cfgAfter CultRegistryFile = "/srv/classicplus-www/hof/cults.json";
-	// harvesting XP per finished source (default 5); raised to bring harvesting closer to a kill at the same level (only the EGS reads it)
-	cfgAfter ForageExtractionXPFactor = 7.5;
+	// harvesting XP per finished source (default 5): doubled (only the EGS reads it)
+	cfgAfter ForageExtractionXPFactor = 10.0;
+	// harvested quantity: added to the quantity rate of every extraction (the gameplay cfg has 0, the bricks give 0.34 to 0.57),
+	// a little more material per source (only the EGS reads it)
+	cfgAfter ForageQuantityBaseRate = 0.05;
 	// Classic+ achievements (only the EGS reads it)
 	cfgAfter AchievementsEnabled = 1;
 
