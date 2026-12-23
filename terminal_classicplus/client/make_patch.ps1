@@ -33,6 +33,12 @@ function LatestVersion {
 }
 $before = LatestVersion
 
+Step "release check: the brick families of the sheets" {
+	# patch 59 shipped bricks of a family the code did not know: no player could learn them
+	& python (Join-Path $here "..\tools\release_check.py") sheets --root $Root
+	if ($LASTEXITCODE -ne 0) { throw "release_check.py sheets failed ($LASTEXITCODE), see above: no patch is built" }
+}
+
 if (-not $SkipClient) {
 	Step "client build (FINAL_VERSION win64)" {
 		if (-not (Test-Path (Join-Path $Root "build_win32\client\win64\CMakeCache.txt"))) {
