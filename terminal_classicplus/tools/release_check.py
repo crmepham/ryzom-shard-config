@@ -19,6 +19,8 @@ LIVE_SHARD = '/home/ryzom/ryzomcore/pipeline/shard'
 LIVE_EGS = '/home/ryzom/ryzomcore/build_server/bin/ryzom_entities_game_service'
 LIVE_EGS_LOGS = '/home/ryzom/ryzomcore/pipeline/shard_live/egs'
 PACKERS = ('sheets_packer.exe', 'sheets_packer_shard.exe')
+# the leveldesign commit a release ships: the pushed release branch (the checkout holds other work in progress)
+LEVELDESIGN_REF = 'fork/shard/classic-next-2'
 
 
 class CannotCheck(Exception):
@@ -157,6 +159,37 @@ def check_live(root, code, leveldesign, tools):
     if differ:
         problems.append("%d packed sheets on live are not those of pipeline/shard: %s" % (len(differ), some(differ)))
     print('packed sheets: %d on the PC, %d on live' % (len(local), len(there)))
+
+    # the texts the server names things with (phrases, words of items, bricks, titles..., bot names) are the release's
+    # (patch 61/62, 2026-12-25: only the phrases were copied; the words files were two releases behind, dyes showed as
+    # <dye_violet.name> and the Dye Masters by their raw bot names)
+    released = {}
+    listing = subprocess.run(['git', '-C', leveldesign, 'ls-tree', LEVELDESIGN_REF, 'translation/translated/'],
+                             capture_output=True, text=True)
+    if listing.returncode:
+        raise CannotCheck('git ls-tree %s in %s: %s' % (LEVELDESIGN_REF, leveldesign, listing.stderr.strip()))
+    for line in listing.stdout.splitlines():
+        meta, path = line.split('\t', 1)
+        name = path.rsplit('/', 1)[-1]
+        if meta.split()[1] == 'blob' and name.endswith('.txt'):
+            blob = subprocess.run(['git', '-C', leveldesign, 'cat-file', 'blob', meta.split()[2]], capture_output=True)
+            if blob.returncode:
+                raise CannotCheck('git cat-file %s: %s' % (path, blob.stderr.decode('utf-8', 'replace').strip()))
+            released[name] = hashlib.md5(blob.stdout).hexdigest()
+    texts = {}
+    for line in ssh('cd %s/data_language && md5sum *.txt' % LIVE_SHARD).decode('utf-8', 'replace').splitlines():
+        md5, name = line.split(None, 1)
+        texts[name.lstrip('*')] = md5
+    if not released or not texts:
+        raise CannotCheck('no server texts found')
+    stale = sorted(n for n in released if n in texts and texts[n] != released[n])
+    absent = sorted(n for n in released if n not in texts and re.match(r'(phrase_|bot_names|.*_words_)', n))
+    if stale:
+        problems.append("%d server texts on live (data_language) are not those of %s: %s (copy them from that commit)"
+                        % (len(stale), LEVELDESIGN_REF, some(stale)))
+    if absent:
+        problems.append('%d server texts of %s are missing on live: %s' % (len(absent), LEVELDESIGN_REF, some(absent)))
+    print('server texts: %d in %s, %d on live' % (len(released), LEVELDESIGN_REF, len(texts)))
 
     # every brick and phrase players are shown is in the sheets the server loads
     egs = LIVE_SHARD + '/service_entities_game_service/'
