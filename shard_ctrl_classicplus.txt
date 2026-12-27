@@ -54,6 +54,8 @@ define domain_prod
 	cfgAfter ForageQuantityBaseRate = 0.26;
 	// Classic+ achievements (only the EGS reads it)
 	cfgAfter AchievementsEnabled = 1;
+	// faction spires: they take batches (the code default is 0) (only the EGS reads it)
+	cfgAfter SpireActive = 1;
 
 	// initial config files
 	cfgFile ../cfg/00_base.cfg
