@@ -67,7 +67,8 @@ fi
 
 # Check what was written before it replaces anything
 gzip -t "$tmp/db.sql.gz"
-gunzip -c "$tmp/db.sql.gz" | grep -q "^CREATE DATABASE.*\`ring_prod\`"
+# grep -c, not -q: -q stops at the match, gunzip then ends on a broken pipe now and then and pipefail stops the backup
+gunzip -c "$tmp/db.sql.gz" | grep -c "^CREATE DATABASE.*\`ring_prod\`" > /dev/null
 chars=$(tar -tzf "$tmp/saves.tar.gz" | grep -c "^save_shard_bs/characters/.*_pdr\.bin$")
 echo "$chars character files"
 (cd "$tmp" && sha256sum -- * > SHA256SUMS)
