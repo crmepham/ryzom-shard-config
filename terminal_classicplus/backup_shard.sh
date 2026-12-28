@@ -52,7 +52,14 @@ for d in save_shard save_shard_bs save_shard_lgs incremental_backup backup_lgs w
 	[ -e "$SL/$d" ] && dirs+=("$d")
 done
 # --dereference: www is a link to /srv/classicplus-www (web/deploy_web.sh); keep its contents, not the link
-tar -C "$SL" --dereference -czf "$tmp/saves.tar.gz" "${dirs[@]}"
+# tar ends with 1 when a file changed or went away while it was read, which is normal here: go on, the archive is
+# checked below. Anything higher is a real failure.
+rc=0
+tar -C "$SL" --dereference -czf "$tmp/saves.tar.gz" "${dirs[@]}" || rc=$?
+if [ "$rc" -gt 1 ]; then
+	echo "tar failed ($rc)"
+	exit "$rc"
+fi
 
 if sudo test -f /var/lib/classicplus/signups.csv; then
 	sudo cat /var/lib/classicplus/signups.csv > "$tmp/signups.csv"
@@ -61,7 +68,8 @@ fi
 # Check what was written before it replaces anything
 gzip -t "$tmp/db.sql.gz"
 gunzip -c "$tmp/db.sql.gz" | grep -q "^CREATE DATABASE.*\`ring_prod\`"
-tar -tzf "$tmp/saves.tar.gz" > /dev/null
+chars=$(tar -tzf "$tmp/saves.tar.gz" | grep -c "^save_shard_bs/characters/.*_pdr\.bin$")
+echo "$chars character files"
 (cd "$tmp" && sha256sum -- * > SHA256SUMS)
 
 rm -rf "$out"
