@@ -1,0 +1,25 @@
+# Draws the pictures of the character page (ryzom/tools/character_viewer/portraits.py) when a character file changes.
+# A small browser without a window runs for some seconds per new look (about 330 MB); nothing but this script runs in between.
+[Unit]
+Description=Classic+ character pictures
+
+[Service]
+# reads the character files like the web pages do; the picture folder must belong to it
+User=ryzomweb
+ExecStart=/usr/bin/python3 /srv/classicplus-portraits/portraits.py --watch \
+    --characters /srv/classicplus-www/characters --library /srv/classicplus-portraits/library \
+    --out /srv/classicplus-character/assets/character/portraits --browser /srv/classicplus-portraits/browser/chrome-headless-shell
+Restart=always
+RestartSec=30
+Nice=19
+CPUQuota=100%
+MemoryMax=700M
+MemorySwapMax=0
+# the game goes first when memory runs out
+OOMScoreAdjust=900
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target
