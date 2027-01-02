@@ -58,6 +58,8 @@ define domain_prod
 	cfgAfter AchievementsEnabled = 1;
 	// faction spires: they take batches (the code default is 0) (only the EGS reads it)
 	cfgAfter SpireActive = 1;
+	// fishing: open to the players (the code default is off) (only the EGS reads it)
+	cfgAfter FishingEnabled = 1;
 
 	// initial config files
 	cfgFile ../cfg/00_base.cfg
