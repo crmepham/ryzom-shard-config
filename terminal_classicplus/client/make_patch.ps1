@@ -2,9 +2,11 @@
 # pipeline, refresh the client install tree and the installer packages, and print what is left to do by hand
 # (upload and domain patch_version are NOT done here). See README.md.
 #
-#   powershell -ExecutionPolicy Bypass -File make_patch.ps1 [-SkipClient] [-RebuildData] [-SkipPack] [-SkipLinux] [-SkipMac]
+#   powershell -ExecutionPolicy Bypass -File make_patch.ps1 -Last classicplus/releaseNN [-Leveldesign <checkout>] [-SkipClient] [-RebuildData] [-SkipPack] [-SkipLinux] [-SkipMac]
 param(
+	[Parameter(Mandatory=$true)][string]$Last, # branch of the last release, in code and leveldesign, and tag in graphics
 	[string]$Root = "E:\ryzomcore_next",
+	[string]$Leveldesign = (Join-Path $Root "wt_release_ld"), # the checkout the data was built from
 	[switch]$SkipClient,   # do not rebuild ryzom_client_r.exe and friends
 	[switch]$RebuildData,  # run the whole gamedata export/build/install first (slow; needed when graphics/sound/leveldesign changed)
 	[switch]$SkipPack,     # do not refresh the installer .7z packages
@@ -35,8 +37,14 @@ $before = LatestVersion
 
 Step "release check: the brick families of the sheets" {
 	# patch 59 shipped bricks of a family the code did not know: no player could learn them
-	& python (Join-Path $here "..\tools\release_check.py") sheets --root $Root
+	& python -B (Join-Path $here "..\tools\release_check.py") sheets --root $Root --leveldesign $Leveldesign --leveldesign-ref HEAD
 	if ($LASTEXITCODE -ne 0) { throw "release_check.py sheets failed ($LASTEXITCODE), see above: no patch is built" }
+}
+
+Step "release check: only committed work, nothing held back" {
+	# patches 44 and 51 shipped uncommitted work of the dev trees
+	& python -B (Join-Path $here "..\tools\release_check.py") clean --root $Root --leveldesign $Leveldesign --last $Last
+	if ($LASTEXITCODE -ne 0) { throw "release_check.py clean failed ($LASTEXITCODE), see above: no patch is built" }
 }
 
 if (-not $SkipClient) {
@@ -134,6 +142,12 @@ if (-not $SkipMac) {
 Step "d1_client_patch.py (bnp + patch_gen, new version only if something changed)" {
 	Gd @("d1_client_patch.py")
 }
+Step "release check: every changed file is in the patch" {
+	# patch 61 left out a new file
+	& python -B (Join-Path $here "..\tools\release_check.py") patch --root $Root --leveldesign $Leveldesign --last $Last
+	if ($LASTEXITCODE -ne 0) { Write-Warning "release_check.py patch failed ($LASTEXITCODE), see above: do NOT upload this patch" }
+}
+
 Step "d2_client_install.py (client_install\win64)" {
 	Gd @("d2_client_install.py")
 }
