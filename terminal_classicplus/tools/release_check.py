@@ -212,16 +212,19 @@ def check_patch(a):
             elif all(read(c).replace(b'\r\n', b'\n') != git(tree, 'show', 'HEAD:' + f).replace(b'\r\n', b'\n') for c in copies):
                 problems.append('%s is not the version of the release in pipeline/install' % f)
     print('%d changed client files of the code and the texts looked up' % n)
-    # pictures and models of the graphics repository: by name, as they are converted or go into an atlas
-    have = set()
+    # pictures of the graphics repository: by name, as they are converted or go into an atlas; models and the like with
+    # their ending, or the texture of a model stands in for it (patch 70: the fishing rods)
+    have, files = set(), set()
     for d, _, names in os.walk(install):
         have.update(os.path.splitext(f)[0].lower() for f in names)
+        files.update(f.lower() for f in names)
         for f in names:
             if f.startswith('texture_') and f.endswith('.txt'):
                 have.update(os.path.splitext(w)[0].lower() for w in read(os.path.join(d, f)).decode('latin1').split())
     art = [f for f in git_lines(a.graphics, 'diff', '--no-renames', '--diff-filter=A', '--name-only', a.last_graphics, 'HEAD')
            if f.lower().endswith(('.png', '.tga', '.shape', '.anim', '.ps', '.ig', '.skel'))]
-    lost = [f for f in art if os.path.splitext(os.path.basename(f))[0].lower() not in have]
+    lost = [f for f in art if (os.path.splitext(os.path.basename(f))[0].lower() not in have if f.lower().endswith(('.png', '.tga'))
+                               else os.path.basename(f).lower() not in files)]
     if lost:
         problems.append('%d new graphics files are nowhere in pipeline/install: %s' % (len(lost), some(lost)))
     print('%d new graphics files looked up' % len(art))
