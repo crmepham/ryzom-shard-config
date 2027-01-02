@@ -6,6 +6,8 @@ Description=Classic+ character pictures
 [Service]
 # reads the character files like the web pages do; the picture folder must belong to it
 User=ryzomweb
+# the libraries the browser needs are unpacked beside it (dpkg -x): nothing is installed on the system
+Environment=LD_LIBRARY_PATH=/srv/classicplus-portraits/libs/usr/lib/x86_64-linux-gnu
 ExecStart=/usr/bin/python3 /srv/classicplus-portraits/portraits.py --watch \
     --characters /srv/classicplus-www/characters --library /srv/classicplus-portraits/library \
     --out /srv/classicplus-character/assets/character/portraits --browser /srv/classicplus-portraits/browser/chrome-headless-shell
